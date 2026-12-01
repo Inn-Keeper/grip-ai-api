@@ -61,7 +61,10 @@ System design practice canvas.
 - After that grade, a written defence round appears under the talk track: answer
   the follow-up questions and press Grade my answers. That grade is separate
   from board readiness.
-- Full screen and share links for saved boards.
+- After evaluating, AI diagram review gives up to three findings, each linked to
+  the part of the board it is about.
+- Full screen, saved boards you can load, and share links.
+- The help panel (the "?") lists the canvas gestures and has an Ask Poe button.
 Go here when you want to practice system design interviews.
 
 ## Quest
@@ -85,9 +88,12 @@ overview or to restart the tour.
 
 ## Profile
 
-Settings, GitHub and rank.
-- Link GitHub to detect techs from public repos; import a CV to add its techs to
-  your prep stack.
+Settings, GitHub and rank, in three parts: Account, Your preparation and
+Preferences.
+- Link GitHub and press Sync now: it suggests languages from your public repos,
+  and only the ones you accept join your prep stack. Import a CV to add its techs.
+- Your preparation: rerun setup and open the playbook it built for Prep, Stories
+  and the Arch Board.
 - Rank and progress to the next tier.
 - Target role, location and LinkedIn; fields save as you leave them.
-- Show or hide Poe on Prep, reset scores, rerun setup, language and sign out.
+- Show or hide Poe on Prep, reset scores, interface language and sign out.
