@@ -13,6 +13,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.body_limit import BodyLimit
 from app.claude import ClaudeClient
 from app.config import Settings
+from app.diagram_review import DiagramReview, DiagramReviewer, DiagramSnapshot
 from app.errors import AppError
 from app.followup_schemas import FollowupGradeRequest, FollowupGradeResponse
 from app.followup_service import FollowupGradeService
@@ -57,6 +58,7 @@ def attach_services(app: FastAPI, grade_service: GradeService) -> None:
     app.state.playbook_service = PlaybookService(grade_service)
     app.state.poe_service = PoeChatService(grade_service)
     app.state.story_service = StoryGradeService(grade_service)
+    app.state.diagram_reviewer = DiagramReviewer(grade_service)
     app.state.followup_service = FollowupGradeService(grade_service)
 
 
@@ -191,6 +193,14 @@ def create_app(
     @app.get("/api/v1/ai/status")
     async def grading_status(request: Request) -> dict:
         return request.app.state.grade_service.grading_status()
+
+    @app.post("/api/v1/ai/review-diagram", response_model=DiagramReview)
+    async def review_diagram(
+        payload: DiagramSnapshot,
+        request: Request,
+        token: Annotated[str | None, Depends(bearer_token)],
+    ):
+        return await request.app.state.diagram_reviewer.review(payload, token)
 
     @app.post("/api/v1/ai/grade-talk-track", response_model=GradeResponse)
     async def grade_talk_track(
