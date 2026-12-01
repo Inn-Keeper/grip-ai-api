@@ -108,7 +108,7 @@ def create_app(
         allow_methods=["POST", "GET", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
         # The web app logs this in dev mode.
-        expose_headers=["X-Grip-Model"],
+        expose_headers=["X-Grip-Model", "Retry-After"],
     )
 
     @app.middleware("http")
