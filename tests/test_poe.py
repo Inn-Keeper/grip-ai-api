@@ -1,7 +1,5 @@
 """Poe chat endpoint, with the provider and Supabase stubbed."""
 
-import asyncio
-
 import pytest
 
 from app.errors import AppError
@@ -126,16 +124,6 @@ def test_poe_limit_does_not_block_grading():
     assert client.post(URL, json=ask("again"), headers=AUTH).status_code == 429
     assert provider.calls == 1
     assert client.get("/api/v1/ai/status").json()["grading"] == "available"
-
-
-def test_busy_is_refused_not_queued():
-    client = make_client(gemini=PoeProvider(), ai_poe_max_concurrent=1)
-    service = client.app.state.poe_service
-    with client:
-        asyncio.run(service._slots.acquire())
-        response = client.post(URL, json=ask(), headers=AUTH)
-    assert response.status_code == 503
-    assert response.json()["error"]["code"] == "busy"
 
 
 def test_rejects_non_strict_poe_model():

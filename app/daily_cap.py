@@ -1,14 +1,18 @@
 """Rolling 24 hour request cap per user, shared by every model-calling feature."""
 
+import asyncio
 from collections import defaultdict, deque
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
+from typing import TypeVar
 
 from app.errors import AppError
 
 DAY = timedelta(days=1)
 # The provider generated a reply (and charged for it) before these were raised.
 ANSWERED = {"response_truncated", "invalid_model_response"}
+BUSY_RETRY_SECONDS = 30
+T = TypeVar("T")
 
 
 class DailyCap:
@@ -44,3 +48,28 @@ class DailyCap:
             self._spent[user_id].remove(spent)
         except ValueError:
             pass
+
+
+class Gate:
+    """Busy check, then the daily cap, then the call; refunds calls the provider
+    never answered. Busy comes first so a refused request costs nothing."""
+
+    def __init__(self, slots: int, cap: DailyCap, busy_message: str) -> None:
+        self.slots = asyncio.Semaphore(slots)
+        self.cap = cap
+        self.busy_message = busy_message
+
+    async def run(self, user_id: str | None, call: Callable[[], Awaitable[T]]) -> T:
+        """user_id None skips the cap (internal calls already counted elsewhere)."""
+        if self.slots.locked():
+            raise AppError(
+                503, "busy", self.busy_message, retry_after=BUSY_RETRY_SECONDS
+            )
+        spent = self.cap.spend(user_id) if user_id else None
+        try:
+            async with self.slots:
+                return await call()
+        except AppError as error:
+            if spent:
+                self.cap.refund(user_id, spent, error)
+            raise

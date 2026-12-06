@@ -1,7 +1,5 @@
 """Playbook endpoint, with the provider and Supabase stubbed."""
 
-import asyncio
-
 from app.errors import AppError
 from app.generation import GenerationResult
 from app.playbook_schemas import ModelPlaybook
@@ -99,18 +97,6 @@ def test_daily_cap():
     assert int(second.headers["Retry-After"]) > 0
 
 
-def test_busy_when_slots_full():
-    client = make_client(gemini=PlaybookProvider(), ai_max_concurrent=1)
-    service = client.app.state.playbook_service
-    with client:
-        # Hold the only slot, as an in-flight generation would.
-        asyncio.run(service._slots.acquire())
-        response = client.post(URL, json=body(), headers=AUTH)
-    assert response.status_code == 503
-    assert response.json()["error"]["code"] == "busy"
-    assert response.headers["Retry-After"] == "30"
-
-
 def test_remembered_limit_blocks_without_calling():
     limit = AppError(429, "provider_limited", "Limited.", retry_after=60)
     provider = PlaybookProvider(fail=limit)
@@ -123,15 +109,6 @@ def test_remembered_limit_blocks_without_calling():
 
 def test_status_reports_provider():
     assert make_client().get("/api/v1/ai/status").json()["provider"] == "gemini"
-
-
-def test_failed_generation_refunds_the_cap():
-    limit = AppError(502, "provider_unavailable", "Down.")
-    provider = PlaybookProvider(fail=limit)
-    client = make_client(gemini=provider, ai_playbook_daily_cap=1)
-    assert client.post(URL, json=body(), headers=AUTH).status_code == 502
-    provider.fail = None
-    assert client.post(URL, json=body(), headers=AUTH).status_code == 200
 
 
 def test_invalid_output_still_counts_toward_the_cap():

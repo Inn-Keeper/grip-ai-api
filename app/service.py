@@ -6,7 +6,6 @@ itself through its own Supabase session. Recent grades are only cached in
 memory, so resubmitting unchanged reasoning costs no provider quota.
 """
 
-import asyncio
 import hashlib
 import json
 import time
@@ -17,7 +16,7 @@ from uuid import UUID
 
 from app.claude import CLAUDE_MODELS, ClaudeClient
 from app.config import Settings
-from app.daily_cap import DailyCap
+from app.daily_cap import DailyCap, Gate
 from app.errors import AppError
 from app.gemini import GeminiClient
 from app.model_log import ModelCall, record
@@ -40,9 +39,6 @@ SELF_RATING_MAX = 5
 # ponytail: word count is a blunt proxy for "placeholder" — a terse real answer
 # of four words scores missing too. Replace with a smarter check if that bites.
 PLACEHOLDER_MAX_WORDS = 4
-
-
-BUSY_RETRY_SECONDS = 30
 
 
 def validate_evidence(suggestion: GradeSuggestion, sections: dict) -> None:
@@ -152,14 +148,17 @@ class GradeService:
         self.claude = claude
         self.clock = clock
         self.cache = GradeCache(settings.ai_grade_cache_size)
-        self.cap = DailyCap(
-            settings.ai_grade_daily_cap,
-            "grade_daily_limit",
-            "You've used today's grades. Try again tomorrow.",
-            lambda: self.clock(),
+        # Grading, story, follow-up and import calls share these slots and cap.
+        self.gate = Gate(
+            settings.ai_max_concurrent,
+            DailyCap(
+                settings.ai_grade_daily_cap,
+                "grade_daily_limit",
+                "You've used today's grades. Try again tomorrow.",
+                lambda: self.clock(),
+            ),
+            "Grip is busy grading for someone else. Try again shortly.",
         )
-        # Grading, story, follow-up and import calls in flight at once; more are busy.
-        self.slots = asyncio.Semaphore(settings.ai_max_concurrent)
         # Free-tier quota is per model, so each model's 429 is remembered apart.
         self._limits: dict[str, tuple[AppError, datetime]] = {}
 
@@ -217,20 +216,12 @@ class GradeService:
         """One grading-model call: busy check, then the daily cap when user_id is
         given (refunded unless the model answered), then the provider."""
         model = model or self.settings.ai_model_grade
-        if self.slots.locked():
-            raise AppError(
-                503,
-                "busy",
-                "Grip is busy grading for someone else. Try again shortly.",
-                retry_after=BUSY_RETRY_SECONDS,
-            )
-        spent = self.cap.spend(user_id) if user_id else None
         try:
-            async with self.slots:
-                result = await self.call_model(model, prompt, context, output_type)
+            result = await self.gate.run(
+                user_id,
+                lambda: self.call_model(model, prompt, context, output_type),
+            )
         except AppError as error:
-            if spent:
-                self.cap.refund(user_id, spent, error)
             self.remember(error, model)
             raise
         return result.value

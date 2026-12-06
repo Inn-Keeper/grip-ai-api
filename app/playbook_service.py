@@ -1,11 +1,10 @@
 """First-run playbook generation. Nothing is stored or logged except counts;
 the web app saves the stories and scenario itself."""
 
-import asyncio
 import hashlib
 import json
 import logging
-from app.daily_cap import DailyCap
+from app.daily_cap import DailyCap, Gate
 from app.errors import AppError
 from app.playbook_prompt import PLAYBOOK_PROMPT
 from app.playbook_schemas import ModelPlaybook, PlaybookRequest, validate_playbook
@@ -13,7 +12,6 @@ from app.service import GradeCache, GradeService
 
 log = logging.getLogger(__name__)
 
-BUSY_RETRY_SECONDS = 30
 CACHE_SIZE = 128
 
 
@@ -27,12 +25,15 @@ class PlaybookService:
     def __init__(self, grading: GradeService) -> None:
         self.grading = grading
         self.cache = GradeCache(CACHE_SIZE)
-        self._slots = asyncio.Semaphore(grading.settings.ai_max_concurrent)
-        self.cap = DailyCap(
-            grading.settings.ai_playbook_daily_cap,
-            "playbook_daily_limit",
-            "You've generated today's battle plans. Try again tomorrow.",
-            lambda: grading.clock(),
+        self.gate = Gate(
+            grading.settings.ai_max_concurrent,
+            DailyCap(
+                grading.settings.ai_playbook_daily_cap,
+                "playbook_daily_limit",
+                "You've generated today's battle plans. Try again tomorrow.",
+                lambda: grading.clock(),
+            ),
+            "Grip is busy writing other battle plans. Try again shortly.",
         )
 
     async def generate(
@@ -53,23 +54,14 @@ class PlaybookService:
             log.info("playbook %s: cache hit", request_id)
             return cached
 
-        # Busy is checked before the cap so a refused request costs the user nothing.
-        if self._slots.locked():
-            raise AppError(
-                503,
-                "busy",
-                "Grip is busy writing other battle plans. Try again shortly.",
-                retry_after=BUSY_RETRY_SECONDS,
-            )
-        spent = self.cap.spend(session.user_id)
         try:
-            async with self._slots:
-                result = await self.grading.call_model(
+            result = await self.gate.run(
+                session.user_id,
+                lambda: self.grading.call_model(
                     model, PLAYBOOK_PROMPT, payload.model_dump(), ModelPlaybook
-                )
+                ),
+            )
         except AppError as error:
-            # Refund only calls the provider never answered; bad output still cost quota.
-            self.cap.refund(session.user_id, spent, error)
             self.grading.remember(error, model)
             log.info("playbook %s: %s", request_id, error.code)
             raise
