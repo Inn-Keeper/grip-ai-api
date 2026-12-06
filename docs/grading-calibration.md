@@ -28,7 +28,7 @@ Do not infer full-answer quality from these isolated snippets.
 1. Obtain an explicit request to run live inference. Record provider, exact
    model/quantization, prompt revision, configuration, fixture revision and date.
    Agree on the number of calls first; cloud runs spend quota and send content.
-2. Keep the existing four-case live suite as the initial check. Integrate reviewed
+2. Keep the existing five-case live suite as the initial check. Integrate reviewed
    snippets into complete six-section answers before expanding the benchmark.
 3. Repeat each reviewed answer three times per provider. Record raw model verdicts
    and final floored verdicts separately, quoted evidence and follow-up usefulness.

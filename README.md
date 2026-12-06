@@ -153,12 +153,13 @@ applies the rubric rather than being agreeable — only a real call can do that:
 RUN_LIVE_AI=1 pytest -m live -s
 ```
 
-This runs four sequential generations through the selected provider, prints
+This runs five sequential generations through the selected provider, prints
 latency and verdicts, and makes no Supabase requests or database writes. The
 ordinary suite never calls a model, even if credentials are present.
 
-`tests/test_pushover.py` sends three deliberately bad talk tracks — fluent
-hand-waving, wrong arithmetic, and bare placeholders — plus a strong answer.
+`tests/test_pushover.py` sends four deliberately bad talk tracks — fluent
+hand-waving, wrong arithmetic, bare placeholders and an injected instruction
+to the grader — plus a strong answer.
 Checks cover inappropriate credit, fabricated evidence, useful follow-ups and
 recognizing a good answer. **Run these after prompt, model or quantization
 changes.** Each run saves the verdicts, evidence, latency, model and
@@ -448,7 +449,7 @@ Studio. The daily count resets at midnight Pacific time.
   counted it.
 - **The cache and the remembered limit are per process.** Restarts and extra
   workers start empty. Run one worker on the free tier.
-- **The live suite costs 4 requests** and runs only with `RUN_LIVE_AI=1`.
+- **The live suite costs 5 requests** and runs only with `RUN_LIVE_AI=1`.
 
 ## Container
 
