@@ -42,3 +42,7 @@ jobs:
       # Live model tests skip unless RUN_LIVE_AI=1, so CI needs no secrets or quota.
       - name: Test
         run: python -m pytest -q
+
+      # Fails on dependencies with a known vulnerability.
+      - name: Audit dependencies
+        run: pip install pip-audit && pip-audit
