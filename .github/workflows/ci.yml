@@ -43,6 +43,6 @@ jobs:
       - name: Test
         run: python -m pytest -q
 
-      # Fails on dependencies with a known vulnerability.
+      # The project's declared dependencies, not the runner's own tooling.
       - name: Audit dependencies
-        run: pip install pip-audit && pip-audit
+        run: pip install pip-audit && pip-audit .
