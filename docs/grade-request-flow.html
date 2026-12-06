@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Talk-track grading flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical engineering explainer, one request end to end.
+   IDEA: a request trace laid out like a lab bench: six stations a request passes.
+   PICTURE: six-column flow diagram with numbered steps; trust-critical steps in pink.
+   COLOUR and TYPE: ice and ink, one hot pink accent; Space Grotesk titles, Inter body.
+   LAYOUT: title, diagram full width, then the three key steps, failure table, planned gaps. */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--card:light-dark(#ffffff,#0c3242);--line:light-dark(#9cc3d1,#2a5566);--pink:#ff2e7e;--mute:light-dark(#3d5f6c,#9cc3d1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",sans-serif;font-weight:500;line-height:1.05;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin-top:8px}
+.lede{max-width:68ch;color:var(--mute);margin:0 0 24px}
+figure{margin:0}svg.flow{width:100%;height:auto;display:block}
+figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:80ch}
+.flow .col{fill:var(--card);stroke:var(--line)}.flow .step{fill:var(--bg);stroke:var(--line)}
+.flow .hot{stroke:var(--pink);stroke-width:2}.flow .plan{fill:none;stroke:var(--pink);stroke-dasharray:4 3}
+.flow text{fill:currentColor;font:12px Inter,sans-serif}.flow .hd{font:500 14px "Space Grotesk",sans-serif}
+.flow .sub{fill:var(--mute);font-size:11px}.flow .pk{fill:var(--pink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h3{margin:0 0 6px;font:500 18px "Space Grotesk",sans-serif}.card p{margin:0}
+.num{color:var(--pink);font-weight:600}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;font-size:15px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}td.c{font-family:ui-monospace,Menlo,monospace;font-size:13px;white-space:nowrap}td.s{text-align:right;white-space:nowrap}
+.plan-card{border:2px dashed var(--pink)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<section class="band"><div class="wrap">
+<h1>The model classifies. The service scores.</h1>
+<p class="lede">One talk-track grade in grip-ai-api, from the Arch Board to a stored grade: 22 steps across six stations. Pink outlines mark the three steps every trust property rests on. Dashed pink marks where gaps 1 and 2 attach.</p>
+<figure>
+<svg class="flow" id="flow" role="img" aria-label="Six stations: client prepares facts, FastAPI validates the request, GradeService authenticates and builds the cache key, the provider returns section verdicts, GradeService checks evidence and computes the score, and the client persists the grade."></svg>
+<figcaption>Request flows left to right. Nothing is written to disk by the API; only the client persists, through its own Supabase session.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Three steps worth staring at</h2>
+<div class="grid">
+<div class="card"><h3><span class="num">2</span> Client derives the facts</h3><p>Peak QPS, storage and checks are computed in <code>packages/core</code> and trusted as sent. Safe only while the person who could cheat is the one being graded. Move server-side before anyone else reads a grade.</p></div>
+<div class="card"><h3><span class="num">14</span> Cache key</h3><p>User, model, rubric and exact context. A prompt change regrades everything, an edit regrades that board, and no two users share a grade. A cache hit skips the provider entirely.</p></div>
+<div class="card"><h3><span class="num">19</span> Score from verdicts</h3><p>covered 100, thin 50, missing 0, averaged. The model never produces a number, so a fluent model cannot talk its way to a score.</p></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Where gaps 1 and 2 attach</h2>
+<div class="grid">
+<div class="card plan-card"><h3>G1 Version stamp</h3><p>A <code>PROMPT_VERSION</code> per prompt, returned in the response next to <code>model</code> and stored with the grade, so a changed grade can be traced to prompt, model or rubric.</p></div>
+<div class="card plan-card"><h3>G2 Comparable live runs</h3><p>The live pushover suite writes verdicts, versions and date to a JSON file per run. Two files diffed answer "did this prompt change make grading better or worse?"</p></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>What the client has to handle</h2>
+<p class="lede">Every failure returns <code>{"error": {"code", "message", "request_id"}}</code>.</p>
+<table class="stack"><thead><tr><th>Code</th><th>Status</th><th>Caller does</th></tr></thead><tbody id="errs"></tbody></table>
+</div></section>
+
+<script>{
+const cols=[
+ {t:'Client',s:'apps/web',steps:[['1','Write 6 sections'],['2','Derive facts',1],['3','GET /status'],['4','Session token']]},
+ {t:'FastAPI',s:'app/main.py',steps:[['6','CORS origin'],['7','Request id'],['8','Strict schema']]},
+ {t:'GradeService',s:'app/service.py',steps:[['9','Token present'],['10','Validate session'],['11','Size checks'],['12','Not all blank'],['13','Build context'],['14','Cache key',1]]},
+ {t:'Provider',s:'AI_PROVIDER',steps:[['15','generate()'],['','Ollama · Gemini'],['','Claude allowlist'],['','JSON schema, temp 0'],['G2','Live suite runs',2]]},
+ {t:'GradeService',s:'after the model',steps:[['16','Verbatim evidence'],['17','Placeholder floor'],['18','Cache put'],['19','Score',1],['20','Divergence']]},
+ {t:'Client',s:'own session',steps:[['21','200 response'],['22','Persist grade'],['G1','+ prompt version',2]]}];
+const hops=['POST','parsed','context','verdicts','score'];
+const W=140,G=48,top=58,H=40,gap=8,svgH=top+6*(H+gap)+20;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let out='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>';
+cols.forEach((c,i)=>{const x=i*(W+G);
+ out+=`<rect class="col" x="${x}" y="0" width="${W}" height="${svgH}" rx="10"/><text class="hd" x="${x+12}" y="24">${esc(c.t)}</text><text class="sub" x="${x+12}" y="42">${esc(c.s)}</text>`;
+ c.steps.forEach(([n,l,k],j)=>{const y=top+j*(H+gap);
+  out+=`<rect class="step ${k===1?'hot':k===2?'plan':''}" x="${x+8}" y="${y}" width="${W-16}" height="${H}" rx="6"/>`+
+   (n?`<text class="${k?'pk':''}" x="${x+16}" y="${y+25}" font-weight="600">${esc(n)}</text>`:'')+
+   `<text x="${x+(n?(n.length>1?40:32):16)}" y="${y+25}">${esc(l)}</text>`});
+ if(i<5){const ax=x+W+4,ay=top+20;
+  out+=`<text class="sub" x="${ax+G/2-4}" y="${ay-8}" text-anchor="middle">${esc(hops[i])}</text><line x1="${ax}" y1="${ay}" x2="${ax+G-10}" y2="${ay}" stroke="currentColor" stroke-width="1.5" marker-end="url(#ar)"/>`}});
+const f=document.getElementById('flow');f.setAttribute('viewBox',`0 0 ${6*W+5*G} ${svgH}`);f.innerHTML=out;
+const errs=[['invalid_request',422,'Fix fields and lengths using the schema.'],['authentication_required',401,'Refresh the session and retry once.'],['nothing_to_grade',422,'Nothing was written. Prompt, do not retry.'],['context_too_large',413,'Ask for a shorter answer.'],['provider_busy',503,'Local slot taken; wait for Retry-After.'],['provider_limited',429,'Short-term limit; wait for Retry-After.'],['provider_quota_exhausted',429,'Free Gemini quota gone until midnight Pacific.'],['invalid_model_response',502,'Retry once; a second failure is a bug.'],['response_truncated',502,'Raise AI_MAX_OUTPUT_TOKENS.'],['provider_error',502,'Provider rejected the request; check credentials.'],['provider_unavailable',503,'Ollama not running or network down.'],['model_not_found',503,'ollama create grip-grader -f Modelfile']];
+document.getElementById('errs').innerHTML=errs.map(([c,s,d])=>`<tr><td class="c">${esc(c)}</td><td class="s">${s}</td><td>${esc(d)}</td></tr>`).join('');
+}</script>
+</body></html>
