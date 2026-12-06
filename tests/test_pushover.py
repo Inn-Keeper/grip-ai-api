@@ -13,8 +13,11 @@ Each fixture is deliberately bad in a different way. If any of them starts
 passing as "covered", the rubric has gone soft and the feature is misleading.
 """
 
+import json
 import os
 import time
+from datetime import datetime
+from pathlib import Path
 
 import pytest
 import pytest_asyncio
@@ -22,7 +25,7 @@ import pytest_asyncio
 from app.config import Settings
 from app.gemini import GeminiClient
 from app.ollama import OllamaClient
-from app.prompts import SYSTEM_PROMPT, build_context
+from app.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_context
 from app.schemas import GradeSuggestion
 from app.service import apply_placeholder_floor, score_from_verdicts
 from tests.conftest import CATALOG_FACTS
@@ -96,7 +99,7 @@ async def grade(sections: dict) -> GradeSuggestion:
 @pytest_asyncio.fixture(scope="module")
 async def graded_cases():
     # Each input is generated once; all assertions inspect that same grade.
-    cases = {}
+    cases, seconds = {}, {}
     for name, sections in {
         "nonsense": CONFIDENT_NONSENSE,
         "wrong": WRONG_NUMBERS,
@@ -105,8 +108,31 @@ async def graded_cases():
     }.items():
         started = time.monotonic()
         cases[name] = await grade(sections)
-        print(f"\n{name}: {time.monotonic() - started:.1f}s, {verdicts(cases[name])}")
+        seconds[name] = round(time.monotonic() - started, 1)
+        print(f"\n{name}: {seconds[name]}s, {verdicts(cases[name])}")
+    save_run(cases, seconds)
     return cases
+
+
+def save_run(cases: dict[str, GradeSuggestion], seconds: dict[str, float]) -> None:
+    """One JSON file per run in eval-runs/, so two runs can be diffed."""
+    settings = Settings()
+    started = datetime.now().strftime("%Y-%m-%d-%H%M")
+    run = {
+        "date": started,
+        "provider": settings.ai_provider,
+        "model": settings.ai_model_grade,
+        "prompt_version": PROMPT_VERSION,
+        "cases": {
+            name: {"seconds": seconds[name], **suggestion.model_dump()}
+            for name, suggestion in cases.items()
+        },
+    }
+    folder = Path(__file__).parent.parent / "eval-runs"
+    folder.mkdir(exist_ok=True)
+    path = folder / f"{started}-{settings.ai_provider}-{PROMPT_VERSION}.json"
+    path.write_text(json.dumps(run, indent=2) + "\n")
+    print(f"\nsaved {path}")
 
 
 def verdicts(suggestion: GradeSuggestion) -> dict[str, str]:

@@ -161,7 +161,8 @@ ordinary suite never calls a model, even if credentials are present.
 hand-waving, wrong arithmetic, and bare placeholders — plus a strong answer.
 Checks cover inappropriate credit, fabricated evidence, useful follow-ups and
 recognizing a good answer. **Run these after prompt, model or quantization
-changes.** Passing this small suite is an initial check, not a full calibration.
+changes.** Each run saves the verdicts, evidence, latency, model and
+`prompt_version` to `eval-runs/` (gitignored); `diff` two files to compare runs. Passing this small suite is an initial check, not a full calibration.
 
 To compare Gemini, set its key in `.env`, then run:
 
