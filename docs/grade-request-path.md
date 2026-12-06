@@ -95,7 +95,7 @@ Both clients persist the score and the detailed feedback with the board.
 │                              positive = overconfident              │
 └────────────────────────────────┬───────────────────────────────────┘
                                  │
-        21. 200  { request_id, model, board_id, score, divergence,
+        21. 200  { request_id, model, prompt_version, board_id, score, divergence,
                    suggestion: { sections[6]{verdict, evidence, gap},
                                  hardest_followup } }
                                  │

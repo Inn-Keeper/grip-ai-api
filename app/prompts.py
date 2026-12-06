@@ -9,6 +9,8 @@ Every numeric claim the candidate makes can be checked against ScenarioFacts,
 so the grader is asked to compare rather than to judge.
 """
 
+import hashlib
+
 SYSTEM_PROMPT = """\
 You grade the spoken half of a system-design interview: the candidate's written
 reasoning about a design they have already drawn.
@@ -66,6 +68,9 @@ Also return the single hardest follow-up across the whole answer.
 Do not award a score. Do not rewrite the candidate's answer. Do not praise.
 Return only the required JSON.\
 """
+
+# Derived from the text, so any rubric edit changes it; returned with every grade.
+PROMPT_VERSION = hashlib.sha256(SYSTEM_PROMPT.encode()).hexdigest()[:8]
 
 
 def _ground_truth(facts: dict) -> dict | None:

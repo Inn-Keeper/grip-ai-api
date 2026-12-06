@@ -127,6 +127,8 @@ class GradeSuggestion(StrictModel):
 class GradeResponse(StrictModel):
     request_id: UUID
     model: str
+    # Which rubric produced the grade; see PROMPT_VERSION.
+    prompt_version: str
     board_id: UUID
     # Computed here from the verdicts, never taken from the model.
     score: int = Field(ge=0, le=100)

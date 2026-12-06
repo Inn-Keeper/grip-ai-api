@@ -3,6 +3,7 @@
 import pytest
 
 from app.errors import AppError
+from app.prompts import PROMPT_VERSION
 from app.schemas import SECTION_IDS, GradeSuggestion, SectionGrade
 from tests.conftest import CATALOG_FACTS, StubGemini, StubSupabase, make_client
 
@@ -67,6 +68,7 @@ class TestGrading:
         body = response.json()
         assert body["score"] == 100
         assert body["board_id"] == BOARD_ID
+        assert body["prompt_version"] == PROMPT_VERSION
         assert len(body["suggestion"]["sections"]) == 6
 
     def test_reports_divergence_against_the_self_rating(self):

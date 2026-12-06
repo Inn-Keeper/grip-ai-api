@@ -212,7 +212,8 @@ end to end, from the board to the stored grade.
 For a complete synthetic example and safe first-success procedure, see
 [first-grade.md](docs/first-grade.md).
 
-Returns a computed `score`, a `divergence` (how many points the candidate
+Returns a computed `score`, the `prompt_version` (a hash of the rubric, so a
+changed grade can be traced to a prompt change), a `divergence` (how many points the candidate
 over-rated themselves, positive when overconfident), and per-section verdicts
 with quoted evidence and the next question.
 

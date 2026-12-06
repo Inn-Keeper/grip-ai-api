@@ -22,7 +22,7 @@ from app.errors import AppError
 from app.gemini import GeminiClient
 from app.model_log import ModelCall, record
 from app.ollama import OllamaClient
-from app.prompts import SYSTEM_PROMPT, build_context
+from app.prompts import PROMPT_VERSION, SYSTEM_PROMPT, build_context
 from app.schemas import (
     SECTION_IDS,
     VERDICT_POINTS,
@@ -301,6 +301,7 @@ class GradeService:
         return GradeResponse(
             request_id=UUID(request_id),
             model=model,
+            prompt_version=PROMPT_VERSION,
             board_id=payload.board_id,
             score=score,
             divergence=divergence_from(payload.self_rating, score),
