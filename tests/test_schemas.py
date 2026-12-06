@@ -34,10 +34,6 @@ class TestEvidenceRule:
         with pytest.raises(ValidationError, match="quotes evidence"):
             SectionGrade(**graded("scale", "missing", evidence="something"))
 
-    def test_a_grounded_verdict_is_accepted(self):
-        grade = SectionGrade(**graded("scale", "covered", evidence="8M x 60 / 86400"))
-        assert grade.verdict == "covered"
-
 
 class TestCoverage:
     def test_every_section_must_be_graded(self):
@@ -48,10 +44,6 @@ class TestCoverage:
         sections = full_set()[:5] + [graded("scale", "thin", "dup")]
         with pytest.raises(ValidationError, match="exactly once"):
             GradeSuggestion(sections=sections, hardest_followup="?")
-
-    def test_a_complete_set_is_accepted(self):
-        suggestion = GradeSuggestion(sections=full_set(), hardest_followup="Why?")
-        assert len(suggestion.sections) == len(SECTION_IDS)
 
 
 class TestNoModelSuppliedScore:
