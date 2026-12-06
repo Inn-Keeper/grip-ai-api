@@ -1,5 +1,7 @@
 """Scoring is computed here, never taken from the model."""
 
+import pytest
+
 from app.schemas import SECTION_IDS, GradeSuggestion, SectionGrade
 from app.service import divergence_from, score_from_verdicts
 
@@ -17,28 +19,20 @@ def suggestion(*verdicts: str) -> GradeSuggestion:
     return GradeSuggestion(sections=sections, hardest_followup="Why that key?")
 
 
-class TestScoreFromVerdicts:
-    def test_all_covered_is_full_marks(self):
-        assert score_from_verdicts(suggestion(*["covered"] * 6)) == 100
-
-    def test_all_missing_is_zero(self):
-        assert score_from_verdicts(suggestion(*["missing"] * 6)) == 0
-
-    def test_thin_is_worth_half(self):
-        assert score_from_verdicts(suggestion(*["thin"] * 6)) == 50
-
-    def test_a_mixed_answer_lands_between(self):
-        # 3 covered, 2 thin, 1 missing -> (300 + 100 + 0) / 6
-        score = score_from_verdicts(
-            suggestion("covered", "covered", "covered", "thin", "thin", "missing")
-        )
-        assert score == 67
-
-    def test_one_strong_section_cannot_carry_the_rest(self):
-        score = score_from_verdicts(
-            suggestion("covered", "missing", "missing", "missing", "missing", "missing")
-        )
-        assert score == 17
+# covered 100, thin 50, missing 0, averaged over the six sections.
+@pytest.mark.parametrize(
+    ("verdicts", "score"),
+    [
+        (["covered"] * 6, 100),
+        (["missing"] * 6, 0),
+        (["thin"] * 6, 50),
+        (["covered"] * 3 + ["thin"] * 2 + ["missing"], 67),
+        # One strong section cannot carry the rest.
+        (["covered"] + ["missing"] * 5, 17),
+    ],
+)
+def test_score_from_verdicts(verdicts, score):
+    assert score_from_verdicts(suggestion(*verdicts)) == score
 
 
 class TestDivergence:
