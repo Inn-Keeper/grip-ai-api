@@ -227,7 +227,10 @@ class GradeService:
         return result.value
 
     def remember(self, error: AppError, model: str | None = None) -> None:
-        if error.status_code == 429 and error.retry_after:
+        if (
+            error.code in {"provider_limited", "provider_quota_exhausted"}
+            and error.retry_after
+        ):
             until = self.clock() + timedelta(seconds=error.retry_after)
             self._limits[model or self.settings.ai_model_grade] = (error, until)
 

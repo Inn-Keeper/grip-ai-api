@@ -3,6 +3,7 @@
 from app.errors import AppError
 from app.generation import GenerationResult
 from app.playbook_schemas import ModelPlaybook
+from app.supabase import Session
 from tests.conftest import make_client
 from tests.test_playbook_schemas import check, story
 
@@ -105,6 +106,20 @@ def test_remembered_limit_blocks_without_calling():
     again = client.post(URL, json=body(role="Other"), headers=AUTH)
     assert again.status_code == 429
     assert provider.calls == 1
+
+
+def test_personal_cap_keeps_other_users_available():
+    class Sessions:
+        async def validate_session(self, token: str) -> Session:
+            return Session(user_id=token, token=token)
+
+    client = make_client(
+        supabase=Sessions(), gemini=PlaybookProvider(), ai_playbook_daily_cap=1
+    )
+    assert client.post(URL, json=body(), headers=AUTH).status_code == 200
+    assert client.post(URL, json=body(role="Other"), headers=AUTH).status_code == 429
+    other = {"Authorization": "Bearer second"}
+    assert client.post(URL, json=body(), headers=other).status_code == 200
 
 
 def test_status_reports_provider():
