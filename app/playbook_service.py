@@ -44,15 +44,15 @@ class PlaybookService:
         session = await self.grading.supabase.validate_session(token)
 
         model = self.grading.model_for(session.user_id, "general")
-        limit = self.grading.current_limit(model)
-        if limit is not None:
-            raise limit
-
         key = self._key(session.user_id, model, payload)
         cached = self.cache.get(key)
         if cached is not None:
             log.info("playbook %s: cache hit", request_id)
             return cached
+
+        limit = self.grading.current_limit(model)
+        if limit is not None:
+            raise limit
 
         try:
             result = await self.gate.run(

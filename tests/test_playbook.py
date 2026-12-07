@@ -108,6 +108,17 @@ def test_remembered_limit_blocks_without_calling():
     assert provider.calls == 1
 
 
+def test_cached_playbook_survives_provider_cooldown():
+    provider = PlaybookProvider()
+    client = make_client(gemini=provider)
+    first = client.post(URL, json=body(), headers=AUTH)
+    assert first.status_code == 200
+    provider.fail = AppError(429, "provider_limited", "Limited.", retry_after=60)
+    assert client.post(URL, json=body(role="Other"), headers=AUTH).status_code == 429
+    assert client.post(URL, json=body(), headers=AUTH).json() == first.json()
+    assert provider.calls == 2
+
+
 def test_personal_cap_keeps_other_users_available():
     class Sessions:
         async def validate_session(self, token: str) -> Session:
