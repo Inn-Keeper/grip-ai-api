@@ -125,7 +125,7 @@ async def graded_cases():
 def save_run(cases: dict[str, GradeSuggestion], seconds: dict[str, float]) -> None:
     """One JSON file per run in eval-runs/, so two runs can be diffed."""
     settings = Settings()
-    started = datetime.now().strftime("%Y-%m-%d-%H%M")
+    started = datetime.now().strftime("%Y-%m-%d-%H%M%S")
     run = {
         "date": started,
         "provider": settings.ai_provider,
