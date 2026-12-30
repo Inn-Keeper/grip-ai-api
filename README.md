@@ -478,11 +478,10 @@ The container binds `$PORT`, which Render injects, and falls back to 8000
 locally.
 
 **What the free plan costs.** The service sleeps after 15 minutes without
-traffic and takes up to a minute to wake. The
-[`render-keepalive`](.github/workflows/render-keepalive.yml) workflow calls
-`/health` every 10 minutes to prevent that. It uses about 744 of the workspace's
-750 free hours a month, so no other free Render service fits, and GitHub can run
-scheduled jobs late, so an occasional cold start still happens. Both in-memory
+traffic and takes up to a minute to wake. The web app calls `/health` when it
+opens, so the wake-up starts before the first AI request. A user who asks for AI
+right away, or after the tab has sat idle, still waits. The mobile app does not
+do this yet. Both in-memory
 stores (caches, daily caps, remembered limits) start empty after any sleep or
 restart. A paid always-on plan can avoid idle suspension; verify current hosting terms
 before choosing one.
